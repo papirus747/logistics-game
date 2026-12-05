@@ -72,6 +72,9 @@
   #loading { position: fixed; inset: 0; display: grid; place-items: center; font-weight: 900; font-size: 24px; background: #9fd3f0; z-index: 5; }
   @media (max-width: 600px) { .top .grow { font-size: 13px; } .btn { font-size: 16px; padding: 10px 14px; } }
 </style>
+<script>
+  window.addEventListener('error', function (e) { var l = document.getElementById('loading'); if (l) { l.style.fontSize = '16px'; l.style.padding = '24px'; l.textContent = 'Error: ' + e.message; } });
+</script>
 <script type="importmap">{ "imports": { "three": "./lib/three.module.min.js" } }</script>
 </head>
 <body>

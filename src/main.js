@@ -143,8 +143,24 @@ async function loadModels() {
   const loader = new GLTFLoader();
   const names = new Set(['truck', 'delivery', ...Object.values(ITEMS).map((i) => i.model).filter(Boolean),
     'tree_pineRoundA', 'tree_oak', 'tree_default', 'tree_pineTallA', 'rock_largeA', 'rock_smallA', 'plant_bushLarge', 'plant_bush', 'flower_redA', 'grass_large']);
+  // all models come in one file: glTF JSON + base64 binary per model, rebuilt into GLB in memory (no data: URLs, no extra requests)
+  const res = await fetch('models/bundle.json');
+  if (!res.ok) throw new Error('models/bundle.json: HTTP ' + res.status);
+  const bundle = await res.json();
+  const toGLB = (entry) => {
+    const enc = new TextEncoder();
+    let js = enc.encode(JSON.stringify(entry.gltf)); const jpad = (4 - (js.length % 4)) % 4;
+    const bin = Uint8Array.from(atob(entry.bin), (c) => c.charCodeAt(0)); const bpad = (4 - (bin.length % 4)) % 4;
+    const total = 12 + 8 + js.length + jpad + 8 + bin.length + bpad;
+    const out = new ArrayBuffer(total), dv = new DataView(out), u8 = new Uint8Array(out);
+    dv.setUint32(0, 0x46546c67, true); dv.setUint32(4, 2, true); dv.setUint32(8, total, true);
+    dv.setUint32(12, js.length + jpad, true); dv.setUint32(16, 0x4e4f534a, true); u8.set(js, 20); u8.fill(0x20, 20 + js.length, 20 + js.length + jpad);
+    const o = 20 + js.length + jpad; dv.setUint32(o, bin.length + bpad, true); dv.setUint32(o + 4, 0x004e4942, true); u8.set(bin, o + 8);
+    return out;
+  };
   await Promise.all([...names].map(async (n) => {
-    let g; try { g = await loader.loadAsync(`models/${n}.glb`); } catch (e) { g = await loader.loadAsync(`models/${n}.json`); }
+    if (!bundle[n]) throw new Error('model missing: ' + n);
+    const g = await loader.parseAsync(toGLB(bundle[n]), '');
     g.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     models[n] = g.scene;
   }));
@@ -884,6 +900,9 @@ function frame() {
 }
 
 // ================================================================== boot
+function showError(msg) { const l = document.getElementById('loading') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'loading' })); l.style.fontSize = '16px'; l.style.padding = '24px'; l.textContent = 'Error: ' + msg; }
+window.addEventListener('error', (e) => showError(e.message));
+window.addEventListener('unhandledrejection', (e) => showError(String(e.reason && e.reason.message || e.reason)));
 (async () => {
   try { await document.fonts.load('900 20px Nunito', 'Аa'); } catch (e) { /* ignore */ }
   await loadModels();
