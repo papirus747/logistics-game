@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Hubbub — prototype</title>
+<style>
+  @font-face { font-family: 'Nunito'; font-weight: 700; src: url(lib/fonts/nunito-latin-700-normal.woff2) format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+2190-22FF, U+25A0-25FF, U+2600-26FF; }
+  @font-face { font-family: 'Nunito'; font-weight: 700; src: url(lib/fonts/nunito-cyrillic-700-normal.woff2) format('woff2'); unicode-range: U+0400-04FF; }
+  @font-face { font-family: 'Nunito'; font-weight: 900; src: url(lib/fonts/nunito-latin-900-normal.woff2) format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+2190-22FF, U+25A0-25FF, U+2600-26FF; }
+  @font-face { font-family: 'Nunito'; font-weight: 900; src: url(lib/fonts/nunito-cyrillic-900-normal.woff2) format('woff2'); unicode-range: U+0400-04FF; }
+  html, body { margin: 0; padding: 0; height: 100%; background: #7cc6ee; overflow: hidden; }
+  body { touch-action: none; -webkit-user-select: none; user-select: none; }
+  #game { width: 100vw; height: 100vh; }
+</style>
+<link rel="icon" href="data:,">
+</head>
+<body>
+<div id="game"></div>
+<script src="lib/phaser.min.js"></script>
+<script src="src/levels.js"></script>
+<script src="src/game.js"></script>
+</body>
+</html>

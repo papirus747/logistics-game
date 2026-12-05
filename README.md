@@ -1,8 +1,8 @@
-# Hubbub — cargo puzzle prototype
+# Wobbly Cargo — prototype
 
-Browser prototype (Phaser 3) of a casual logistics puzzle: drag conveyor belts from warehouses to receivers of the same colour, split the flow, and don't let a warehouse jam.
+Browser 2.5D prototype: pack furniture into a truck bed, pick a truck and a route, then watch the load bounce along the road with real physics. Score = value delivered intact + time bonus.
 
-- Play: open `index.html` through any static server (e.g. `npx serve .`), or via GitHub Pages.
-- Code: `src/game.js` (game), `src/levels.js` (5 levels, ASCII maps).
-- All art and sound are generated in code. Fonts: Nunito (SIL OFL), Phaser (MIT) vendored in `lib/`.
-- Ads buttons are stubs for the CrazyGames SDK.
+- Play: serve the folder with any static server (`npx serve .`) or via GitHub Pages.
+- Code: `src/main.js`. Libraries vendored in `lib/`: three.js r170 (MIT), cannon-es 0.20 (MIT), GLTFLoader (MIT), Nunito font (SIL OFL).
+- 3D models in `models/`: Kenney Car Kit, Furniture Kit and Nature Kit — CC0 1.0, https://kenney.nl
+- `hubbub/` — the earlier conveyor-belt prototype (v0.2), kept for reference.
