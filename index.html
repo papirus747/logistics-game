@@ -53,6 +53,16 @@
   .top .btn { padding: 9px 14px; font-size: 16px; }
   .prog { height: 14px; border-radius: 7px; background: #e5e7ef; overflow: hidden; flex: 1; min-width: 120px; }
   .prog i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--good), #2ec4b6); border-radius: 7px; }
+  /* packing tray */
+  #tray { position: fixed; left: 12px; right: 12px; bottom: 10px; display: flex; gap: 10px; padding: 10px; overflow-x: auto; overflow-y: hidden; touch-action: pan-x; scrollbar-width: thin; }
+  #tray .empty { font-size: 34px; font-weight: 900; color: var(--good); margin: auto; padding: 18px; }
+  .icard { flex: 0 0 auto; width: 112px; border: 3px solid #e5e7ef; border-radius: 16px; background: #fff; text-align: center; padding: 4px 4px 6px; cursor: grab; user-select: none; touch-action: none; transition: transform .12s, opacity .12s; }
+  .icard:hover { transform: translateY(-4px); border-color: var(--accent); }
+  .icard.lifted { opacity: .35; transform: scale(.94); }
+  .icard img { width: 100px; height: 80px; display: block; margin: 0 auto; pointer-events: none; -webkit-user-drag: none; }
+  .icard .nm { font-weight: 900; font-size: 14px; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .icard .pr { font-weight: 800; font-size: 13px; color: #e09f3e; }
+  @media (max-height: 560px) { .icard { width: 92px; } .icard img { width: 84px; height: 60px; } }
   #floaters { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
   .floater { position: absolute; font-weight: 900; font-size: 22px; transform: translate(-50%, -50%); -webkit-text-stroke: 1.5px #fff; paint-order: stroke fill;
              animation: rise 1.1s ease-out forwards; white-space: nowrap; }

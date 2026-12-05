@@ -4,7 +4,8 @@ import { GLTFLoader } from '../lib/addons/loaders/GLTFLoader.js';
 import * as CANNON from '../lib/cannon-es.js';
 
 // ------------------------------------------------------------------ constants
-const S = 0.5;                 // grid cell, metres
+const S = 0.25;                // grid cell, metres
+const FURN = 2.0;              // one real-world scale for every furniture model
 const G = 12;                  // gravity
 const STEP = 1 / 120;
 const lang = (navigator.language || 'en').startsWith('ru') ? 'ru' : 'en';
@@ -13,7 +14,7 @@ const TX = {
     title: 'Wobbly Cargo', order: 'Заказ №1 · переезд в деревню', orderSub: 'Довези как можно больше целым. Всё не влезет — выбирай, что брать.',
     items: 'Вещи', truck: 'Грузовик', route: 'Маршрут', load: 'Грузить →', speed: 'Скорость', soft: 'Мягкость', space: 'Место',
     length: 'Длина', rough: 'Ухабы', fragile: 'хрупкое', heavy: 'тяжёлое',
-    packHint: 'Перетащи вещи в кузов. Нажми на вещь в кузове, чтобы повернуть.', strap: 'Ремень', foam: 'Пенопласт', back: 'Назад', go: 'Поехали!',
+    packHint: 'Тащи вещи снизу в кузов. Нажми на вещь в кузове, чтобы повернуть.', strap: 'Ремень', foam: 'Пенопласт', back: 'Назад', go: 'Поехали!',
     loaded: 'В кузове', strapHint: 'Нажми на вещь в кузове, чтобы пристегнуть', foamHint: 'Нажми на вещь, чтобы обложить пенопластом',
     cargo: 'Груз', skip: 'Быстрее ▶▶', delivered: 'Доставлено!', resTitle: 'Итог доставки', intact: 'цел', broken: 'разбито', lost: 'выпало', left: 'не взяли',
     bonus: 'Бонус за время', total: 'Очки', repack: 'Перепаковать', change: 'Другой грузовик', best: 'Рекорд',
@@ -24,7 +25,7 @@ const TX = {
     title: 'Wobbly Cargo', order: 'Order #1 · moving to the village', orderSub: 'Deliver as much as you can in one piece. Not everything fits, so choose.',
     items: 'Items', truck: 'Truck', route: 'Route', load: 'Load up →', speed: 'Speed', soft: 'Softness', space: 'Space',
     length: 'Length', rough: 'Bumps', fragile: 'fragile', heavy: 'heavy',
-    packHint: 'Drag items into the truck bed. Tap an item in the bed to rotate it.', strap: 'Strap', foam: 'Foam', back: 'Back', go: 'Drive!',
+    packHint: 'Drag items from below into the truck bed. Tap an item in the bed to rotate it.', strap: 'Strap', foam: 'Foam', back: 'Back', go: 'Drive!',
     loaded: 'Loaded', strapHint: 'Tap an item in the bed to strap it down', foamHint: 'Tap an item to wrap it in foam',
     cargo: 'Cargo', skip: 'Faster ▶▶', delivered: 'Delivered!', resTitle: 'Delivery report', intact: 'intact', broken: 'broken', lost: 'fell out', left: 'left behind',
     bonus: 'Time bonus', total: 'Score', repack: 'Repack', change: 'Change truck', best: 'Best',
@@ -35,23 +36,23 @@ const TX = {
 
 // item catalogue: footprint (w×h cells), physics mass, value, fragility (impact speed that breaks it)
 const ITEMS = {
-  sofa:   { model: 'loungeSofa', w: 2, h: 1, mass: 6, value: 70, name: { ru: 'Диван', en: 'Sofa' } },
-  tv:     { model: 'televisionModern', w: 2, h: 1, mass: 2.5, value: 150, fragile: 3.4, name: { ru: 'Телевизор', en: 'TV' } },
-  fridge: { model: 'kitchenFridge', w: 1, h: 2, mass: 16, value: 90, heavy: true, name: { ru: 'Холодильник', en: 'Fridge' } },
-  lamp:   { model: 'lampRoundFloor', w: 1, h: 2, mass: 1.2, value: 60, fragile: 2.8, name: { ru: 'Торшер', en: 'Floor lamp' } },
-  plant:  { model: 'pottedPlant', w: 1, h: 2, mass: 2, value: 50, fragile: 3.0, name: { ru: 'Фикус', en: 'Ficus' } },
-  washer: { model: 'washer', w: 1, h: 1, mass: 14, value: 80, heavy: true, name: { ru: 'Стиралка', en: 'Washer' } },
-  bear:   { model: 'bear', w: 1, h: 1, mass: 0.4, value: 30, bouncy: true, name: { ru: 'Мишка', en: 'Teddy' } },
-  box:    { model: 'cardboardBoxClosed', w: 1, h: 1, mass: 2, value: 20, name: { ru: 'Коробка', en: 'Box' } },
-  radio:  { model: 'radio', w: 1, h: 1, mass: 1, value: 45, fragile: 3.2, name: { ru: 'Радио', en: 'Radio' } },
-  aqua:   { model: null, w: 2, h: 1, mass: 5, value: 120, fragile: 3.0, name: { ru: 'Аквариум', en: 'Aquarium' } },
+  sofa:   { model: 'loungeSofa', mass: 6, value: 70, name: { ru: 'Диван', en: 'Sofa' } },
+  tv:     { model: 'televisionModern', mass: 2.5, value: 150, fragile: 3.4, name: { ru: 'Телевизор', en: 'TV' } },
+  fridge: { model: 'kitchenFridge', mass: 16, value: 90, heavy: true, name: { ru: 'Холодильник', en: 'Fridge' } },
+  lamp:   { model: 'lampRoundFloor', mass: 1.2, value: 60, fragile: 2.8, name: { ru: 'Торшер', en: 'Floor lamp' } },
+  plant:  { model: 'pottedPlant', mass: 2, value: 50, fragile: 3.0, name: { ru: 'Фикус', en: 'Ficus' } },
+  washer: { model: 'washer', mass: 14, value: 80, heavy: true, name: { ru: 'Стиралка', en: 'Washer' } },
+  bear:   { model: 'bear', mass: 0.4, value: 30, bouncy: true, name: { ru: 'Мишка', en: 'Teddy' } },
+  box:    { model: 'cardboardBoxClosed', mass: 2, value: 20, name: { ru: 'Коробка', en: 'Box' } },
+  radio:  { model: 'radio', mass: 1, value: 45, fragile: 3.2, name: { ru: 'Радио', en: 'Radio' } },
+  aqua:   { model: null, mass: 5, value: 120, fragile: 3.0, name: { ru: 'Аквариум', en: 'Aquarium' } },
 };
 const ORDER = ['sofa', 'tv', 'fridge', 'lamp', 'plant', 'washer', 'bear', 'box', 'box', 'radio', 'aqua'];
 
 const TRUCKS = {
-  pickup: { model: 'truck', scale: 2, cols: 4, rows: 4, bedX0: -2.62, floor: 1.1, rearWall: 0.5, frontX: -0.6, roof: null,
+  pickup: { model: 'truck', scale: 2, cols: 8, rows: 8, bedX0: -2.62, floor: 1.1, rearWall: 0.5, frontX: -0.6, roof: null,
             wheels: [-1.52, 1.72], R: 0.6, k: 110, d: 11, vmax: 11, stats: [0.9, 0.35, 0.5] },
-  box:    { model: 'delivery', scale: 2, cols: 6, rows: 4, bedX0: -3.08, floor: 0.72, rearWall: 2.4, frontX: -0.06, roof: 3.12,
+  box:    { model: 'delivery', scale: 2, cols: 12, rows: 9, bedX0: -3.08, floor: 0.72, rearWall: 2.4, frontX: -0.06, roof: 3.12,
             wheels: [-1.22, 2.02], R: 0.6, k: 75, d: 7, vmax: 7.5, stats: [0.5, 0.8, 0.95] },
 };
 const ROUTES = {
@@ -166,12 +167,18 @@ async function loadModels() {
   }));
 }
 const clone = (n) => models[n].clone(true);
+function computeFootprints() {
+  for (const [k, def] of Object.entries(ITEMS)) {
+    const g = def.model ? fitted(def.model, FURN) : makeAquarium(1.0, 0.6);
+    def.size = g.userData.size.clone();
+    def.w = Math.max(1, Math.ceil((def.size.x - 0.03) / S)); def.h = Math.max(1, Math.ceil((def.size.y - 0.03) / S));
+  }
+}
 
-// a model wrapped and scaled so its bounding box is centred on the origin
-function fitted(name, maxW, maxH) {
+// a model wrapped and scaled (uniformly, real-world) so its bounding box is centred on the origin
+function fitted(name, k) {
   const m = clone(name);
   const box = new THREE.Box3().setFromObject(m), size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
-  const k = Math.min(maxW / size.x, maxH / size.y);
   m.position.set(-c.x * k, -c.y * k, -c.z * k); m.scale.setScalar(k);
   const g = new THREE.Group(); g.add(m);
   g.userData.size = new THREE.Vector3(size.x * k, size.y * k, size.z * k);
@@ -205,7 +212,7 @@ function createItem(type) {
   const def = ITEMS[type];
   const it = { id: ++itemSeq, type, def, rot: false, cell: null, strap: false, foam: false, state: 'tray' };
   it.mesh = new THREE.Group();
-  const inner = def.model ? fitted(def.model, def.w * S * 0.94, def.h * S * 0.94) : makeAquarium(def.w * S * 0.94, def.h * S * 0.9);
+  const inner = def.model ? fitted(def.model, FURN) : makeAquarium(1.0, 0.6);
   it.inner = inner; it.mesh.add(inner);
   it.size = inner.userData.size.clone();
   it.mesh.userData.item = it;
@@ -215,19 +222,15 @@ function createItem(type) {
   it.foamMesh.visible = false; it.mesh.add(it.foamMesh);
   const strapMat = new THREE.MeshStandardMaterial({ color: 0xff4d6d, roughness: 0.6 });
   it.strapMesh = new THREE.Group();
-  [-0.25, 0.25].forEach((z) => {
+  [-it.size.z / 2 + 0.05, it.size.z / 2 - 0.05].forEach((z) => {
     const s1 = new THREE.Mesh(new THREE.BoxGeometry(0.06, it.size.y + 0.08, 0.04), strapMat); s1.position.z = z;
-    const s2 = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.04, 0.6), strapMat); s2.position.y = it.size.y / 2 + 0.04;
+    const s2 = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.04, it.size.z), strapMat); s2.position.y = it.size.y / 2 + 0.04;
     it.strapMesh.add(s1); if (z > 0) it.strapMesh.add(s2);
   });
   it.strapMesh.visible = false; it.mesh.add(it.strapMesh);
   it.mesh.traverse((o) => { if (o.isMesh && o !== it.foamMesh) { o.castShadow = true; o.receiveShadow = true; } });
   return it;
 }
-const fw = (it) => (it.rot ? it.def.h : it.def.w);
-const fh = (it) => (it.rot ? it.def.w : it.def.h);
-function applyRot(it) { it.mesh.rotation.z = it.rot ? Math.PI / 2 : 0; }
-
 // ------------------------------------------------------------------ truck
 function createTruck(kind) {
   const def = TRUCKS[kind];
@@ -260,7 +263,8 @@ function createTruck(kind) {
     const front = new THREE.Mesh(new THREE.PlaneGeometry(1.26, hh), new THREE.MeshStandardMaterial({ color: 0xd6dae0, roughness: 1, side: THREE.DoubleSide }));
     front.rotation.y = -Math.PI / 2; front.position.set(def.frontX - 0.01, def.floor + hh / 2, 0); root.add(front);
     if (def.roof) { const ceil = new THREE.Mesh(new THREE.PlaneGeometry(def.frontX - def.bedX0, 1.26), new THREE.MeshStandardMaterial({ color: 0xc9ced6, roughness: 1, side: THREE.DoubleSide }));
-      ceil.rotation.x = Math.PI / 2; ceil.position.set((def.frontX + def.bedX0) / 2, def.roof - 0.01, 0); root.add(ceil); }
+      ceil.rotation.x = Math.PI / 2; ceil.position.set((def.frontX + def.bedX0) / 2, def.roof - 0.01, 0); root.add(ceil);
+      const lamp = new THREE.PointLight(0xfff1d6, 6, 6, 1.2); lamp.position.set((def.frontX + def.bedX0) / 2, def.roof - 0.3, 0.6); root.add(lamp); }
   }
   return { kind, def, root, model: m, wheels };
 }
@@ -408,12 +412,6 @@ function buildShowroom() {
   buildGround(pack.group, xs, flat, 0xcfc6b4);
   scatterNature(pack.group, -38, 38, flat, mulberry(7), 0.8);
   addCloud(pack.group, -12, 12, -30, 2.2); addCloud(pack.group, 10, 14, -36, 2.8); addCloud(pack.group, 25, 11, -28, 1.8);
-  // warehouse shelves (the tray) on the left
-  const shelfMat = new THREE.MeshStandardMaterial({ color: 0x3a86ff, roughness: 0.6 });
-  const boardMat = new THREE.MeshStandardMaterial({ color: 0xd4a373, roughness: 0.8 });
-  pack.shelfX0 = -8.9; pack.shelfX1 = -4.5; pack.shelfY = [0, 1.25, 2.5];
-  pack.shelfY.forEach((y) => { if (y > 0) { const b = new THREE.Mesh(new THREE.BoxGeometry(pack.shelfX1 - pack.shelfX0 + 0.3, 0.08, 1.1), boardMat); b.position.set((pack.shelfX0 + pack.shelfX1) / 2, y - 0.04, -0.1); b.castShadow = b.receiveShadow = true; pack.group.add(b); } });
-  [pack.shelfX0 - 0.15, pack.shelfX1 + 0.15].forEach((x) => [-0.6, 0.4].forEach((z) => { const p = new THREE.Mesh(new THREE.BoxGeometry(0.1, 3.6, 0.1), shelfMat); p.position.set(x, 1.8, z); p.castShadow = true; pack.group.add(p); }));
   sunFollow(-3, 0);
   camera.position.set(-3.2, 4.2, 15); camera.lookAt(-3.2, 1.3, 0);
   pack.camTarget = { pos: camera.position.clone(), look: new THREE.Vector3(-3.2, 1.3, 0) };
@@ -427,13 +425,55 @@ function disposeStage() {
 }
 
 // ================================================================== PACKING
+const thumbs = {};
+function makeThumbs() {
+  let r;
+  try { r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); } catch (e) { return; }
+  r.setSize(160, 128); r.toneMapping = THREE.ACESFilmicToneMapping; r.outputColorSpace = THREE.SRGBColorSpace;
+  const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 2.2));
+  const dl = new THREE.DirectionalLight(0xffffff, 2); dl.position.set(-2, 4, 5); sc.add(dl);
+  const cam = new THREE.PerspectiveCamera(30, 160 / 128, 0.05, 50);
+  for (const [k, def] of Object.entries(ITEMS)) {
+    const g = def.model ? fitted(def.model, FURN) : makeAquarium(1.0, 0.6);
+    g.rotation.y = -0.45; sc.add(g);
+    const sz = def.size, rad = Math.max(sz.x, sz.y) * 0.62 + 0.1;
+    cam.position.set(-rad * 0.35, rad * 0.35, rad * 3.4); cam.lookAt(0, 0, 0);
+    r.render(sc, cam); thumbs[k] = r.domElement.toDataURL('image/png'); sc.remove(g);
+  }
+  r.dispose(); if (r.forceContextLoss) r.forceContextLoss();
+}
+
+// frame the cargo bed between the top bar and the item tray, seen from a low 3/4 angle
+function bedFrame(def) {
+  const x0 = def.bedX0 - 0.15, x1 = def.bedX0 + def.cols * S + 0.15, y0 = def.floor - 0.35, y1 = def.floor + def.rows * S + 0.1;
+  const corners = []; for (const x of [x0, x1]) for (const y of [y0, y1]) for (const z of [-0.8, 0.8]) corners.push(new THREE.Vector3(x, y, z));
+  const topEl = document.querySelector('.top'), trayEl = document.getElementById('tray');
+  const yTop = (topEl ? topEl.getBoundingClientRect().bottom : 70) + 14, yBot = (trayEl ? trayEl.getBoundingClientRect().top : innerHeight - 150) - 10;
+  const H = innerHeight, W = innerWidth;
+  const dir = new THREE.Vector3(-0.38, 0.42, 1).normalize();
+  const look = new THREE.Vector3((x0 + x1) / 2, (y0 + y1) / 2, 0);
+  const cam = camera.clone(); let dist = 6;
+  for (let k = 0; k < 40; k++) {
+    cam.position.copy(look).addScaledVector(dir, dist); cam.lookAt(look); cam.updateMatrixWorld(true);
+    let minx = 1e9, maxx = -1e9, miny = 1e9, maxy = -1e9;
+    for (const c of corners) { const v = c.clone().project(cam); const sx = (v.x + 1) / 2 * W, sy = (1 - v.y) / 2 * H; minx = Math.min(minx, sx); maxx = Math.max(maxx, sx); miny = Math.min(miny, sy); maxy = Math.max(maxy, sy); }
+    const fit = Math.max((maxx - minx) / (W * 0.9), (maxy - miny) / Math.max(120, yBot - yTop));
+    dist *= 1 + (fit - 1) * 0.7;
+    const dy = (miny + maxy) / 2 - (yTop + yBot) / 2, dx = (minx + maxx) / 2 - W / 2;
+    const wpp = 2 * dist * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) / H; // world units per pixel at the target
+    look.y -= dy * wpp * 0.8; look.x += dx * wpp * 0.8;
+  }
+  return { pos: look.clone().addScaledVector(dir, dist), look };
+}
+window.addEventListener('resize', () => { if (game.stage === 'pack' && pack && pack.truck) pack.camTarget = bedFrame(pack.truck.def); });
+
 function startPack() {
   game.stage = 'pack';
   clearUI();
   if (!pack || !pack.group) buildShowroom();
   if (pack.truck) scene.remove(pack.truck.root);
-  // fresh items every time, restore previous layout if any
   if (pack.items) pack.items.forEach((it) => pack.group.remove(it.mesh));
+  if (pack.gridGroup) pack.group.remove(pack.gridGroup);
   game.boosters = { strap: 2, foam: 2 };
   const truck = createTruck(game.truckKind); pack.truck = truck;
   truck.root.position.set(0, 0, 0); scene.add(truck.root); truck.root.updateMatrixWorld(true); updateTruckClip(truck);
@@ -441,27 +481,27 @@ function startPack() {
   pack.cols = def.cols; pack.rows = def.rows;
   pack.grid = Array.from({ length: def.rows }, () => Array(def.cols).fill(0));
   pack.items = ORDER.map(createItem);
+  pack.items.forEach((it) => { it.mesh.visible = false; pack.group.add(it.mesh); });
   const prev = game.layout;
   pack.items.forEach((it, i) => {
-    pack.group.add(it.mesh);
     const p = prev && prev[i];
     if (p && p.cell) { it.rot = p.rot; applyRot(it); if (canPlace(it, p.cell[0], p.cell[1])) { placeAt(it, p.cell[0], p.cell[1]); it.strap = p.strap && useBooster('strap'); it.foam = p.foam && useBooster('foam'); return; } it.rot = false; applyRot(it); }
   });
-  layoutTray(true);
+  relayout(false);
   refreshDecor();
-  // grid overlay
+  // grid overlay: faint 25 cm lines, brighter every metre
   pack.gridGroup = new THREE.Group(); pack.group.add(pack.gridGroup);
-  const lineMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 });
-  const pts = [];
-  const x0 = def.bedX0, y0 = def.floor, z = 0.62;
-  for (let i = 0; i <= def.cols; i++) pts.push(x0 + i * S, y0, z, x0 + i * S, y0 + def.rows * S, z);
-  for (let j = 0; j <= def.rows; j++) pts.push(x0, y0 + j * S, z, x0 + def.cols * S, y0 + j * S, z);
-  const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-  pack.gridGroup.add(new THREE.LineSegments(lg, lineMat));
+  const x0 = def.bedX0, y0 = def.floor, z = 0.64;
+  const lines = (step, opacity) => {
+    const pts = [];
+    for (let i = 0; i <= def.cols; i += step) pts.push(x0 + i * S, y0, z, x0 + i * S, y0 + def.rows * S, z);
+    for (let j = 0; j <= def.rows; j += step) pts.push(x0, y0 + j * S, z, x0 + def.cols * S, y0 + j * S, z);
+    const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    pack.gridGroup.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity })));
+  };
+  lines(1, 0.16); lines(4, 0.5);
   pack.ghost = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0x06d6a0, transparent: true, opacity: 0.35, depthWrite: false }));
-  pack.ghost.visible = false; pack.group.add(pack.ghost);
-  // camera framing: shelves + truck
-  pack.camTarget = { pos: new THREE.Vector3(-3.0, 4.6, 12.4), look: new THREE.Vector3(-3.0, 1.45, 0) };
+  pack.ghost.visible = false; pack.gridGroup.add(pack.ghost);
 
   const top = el(`<div class="top panel">
       <div class="grow" id="phint">${TX.packHint}</div>
@@ -471,16 +511,37 @@ function startPack() {
       <button class="btn" style="--c:#6c757d" id="bBack">${TX.back}</button>
       <button class="btn" style="--c:var(--good)" id="bGo">${TX.go}</button></div>`);
   ui.appendChild(top);
+  ui.appendChild(el('<div id="tray" class="panel"></div>'));
   top.querySelector('#bStrap').onclick = () => setMode(game.mode === 'strap' ? null : 'strap');
   top.querySelector('#bFoam').onclick = () => setMode(game.mode === 'foam' ? null : 'foam');
   top.querySelector('#bBack').onclick = () => { saveLayout(); showOrder(); };
   top.querySelector('#bGo').onclick = () => { saveLayout(); startRide(); };
   setMode(null);
+  renderTray();
   updatePackHud();
+  pack.camTarget = bedFrame(def);
 }
-game.debugPlace = (n, i, j, rot) => { const it = pack.items.filter((x) => x.type === n && !x.cell)[0]; if (!it) return false; it.rot = !!rot; applyRot(it); if (!canPlace(it, i, j)) { it.rot = false; applyRot(it); return false; } placeAt(it, i, j); layoutTray(true); updatePackHud(); return true; };
-game.screenOf = (n) => { const it = pack.items.find((x) => x.type === n && !x.cell); const v = it.mesh.position.clone().project(camera); return [(v.x * 0.5 + 0.5) * innerWidth, (-v.y * 0.5 + 0.5) * innerHeight]; };
-game.screenCell = (i, j, w, h) => { const d = pack.truck.def; const v = new THREE.Vector3(d.bedX0 + (i + w / 2) * S, d.floor + (j + h / 2) * S, 0).project(camera); return [(v.x * 0.5 + 0.5) * innerWidth, (-v.y * 0.5 + 0.5) * innerHeight]; };
+function renderTray() {
+  const tray = document.getElementById('tray'); if (!tray) return;
+  const free = pack.items.filter((it) => !it.cell);
+  tray.innerHTML = free.length ? '' : `<div class="empty">✓</div>`;
+  for (const it of free) {
+    const d = it.def;
+    const c = el(`<div class="icard" data-id="${it.id}">${thumbs[it.type] ? `<img src="${thumbs[it.type]}" alt="">` : ''}
+      <div class="nm">${d.name[lang]}</div><div class="pr">${money(d.value)}${d.fragile ? '<span class="tag">!</span>' : ''}${d.heavy ? '<span class="tag heavy">kg</span>' : ''}</div></div>`);
+    c.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); audio();
+      if (game.mode) setMode(null);
+      it.rot = false; applyRot(it);
+      const p = pointerWorld(e);
+      it.mesh.visible = true; it.mesh.position.set(p.x, p.y, 0.35);
+      drag = { it, off: new THREE.Vector3(0, -0.1, 0), start: p.clone(), moved: true, wasCell: null, fromTray: true };
+      c.classList.add('lifted');
+      sfx.pick(); dragMove(e);
+    });
+    tray.appendChild(c);
+  }
+}
 function useBooster(k) { if (game.boosters[k] > 0) { game.boosters[k]--; return true; } return false; }
 function setMode(m) {
   game.mode = m;
@@ -500,32 +561,68 @@ function updatePackHud() {
 }
 function refreshDecor() { pack.items.forEach((it) => { it.foamMesh.visible = it.foam; it.strapMesh.visible = it.strap; }); }
 
+const fw = (it) => (it.rot ? it.def.h : it.def.w);
+const fh = (it) => (it.rot ? it.def.w : it.def.h);
+const ih = (it) => (it.rot ? it.size.x : it.size.y); // real height of the item as placed
+function applyRot(it) { it.mesh.rotation.z = it.rot ? Math.PI / 2 : 0; }
 function cellCenter(it, i, j) {
   const d = pack.truck.def;
-  return new THREE.Vector3(d.bedX0 + (i + fw(it) / 2) * S, d.floor + (j + fh(it) / 2) * S, 0);
+  return new THREE.Vector3(d.bedX0 + (i + fw(it) / 2) * S, d.floor + j * S + ih(it) / 2 + 0.002, 0);
+}
+// visual stacking: an item rests on the real top of whatever is under it (cells are rounded up, so no floating gaps)
+function stackBases(items) {
+  const placed = items.filter((x) => x.cell).sort((a, b) => a.cell[1] - b.cell[1]);
+  for (const it of placed) {
+    const [i, j] = it.cell; let base = 0;
+    for (const o of placed) {
+      if (o === it || o.base === undefined) continue;
+      const [i2, j2] = o.cell;
+      if (j2 + fh(o) <= j && i2 < i + fw(it) && i < i2 + fw(o)) base = Math.max(base, o.base + ih(o));
+    }
+    it.base = base;
+  }
+  items.forEach((x) => { if (!x.cell) delete x.base; });
+}
+function relayout(animate) {
+  pack.items.forEach((x) => delete x.base);
+  stackBases(pack.items);
+  const d = pack.truck.def;
+  for (const it of pack.items) if (it.cell) {
+    const p = new THREE.Vector3(d.bedX0 + (it.cell[0] + fw(it) / 2) * S, d.floor + it.base + ih(it) / 2 + 0.002, 0);
+    if (!it.home || !it.home.equals(p) || it.mesh.position.distanceTo(p) > 0.001) {
+      it.home = p;
+      if (animate && !(drag && drag.it === it)) tweenTo(it.mesh, p, 0.22); else it.mesh.position.copy(p);
+    }
+  }
 }
 function canPlace(it, i, j) {
   if (i < 0 || j < 0 || i + fw(it) > pack.cols || j + fh(it) > pack.rows) return false;
   for (let y = j; y < j + fh(it); y++) for (let x = i; x < i + fw(it); x++) if (pack.grid[y][x] && pack.grid[y][x] !== it.id) return false;
   return true;
 }
+// drop to the lowest free row in that column span (things don't float)
+function settleRow(it, i, j) { let y = j; while (y > 0 && canPlace(it, i, y - 1)) y--; return y; }
 function mark(it, v) { if (!it.cell) return; const [i, j] = it.cell; for (let y = j; y < j + fh(it); y++) for (let x = i; x < i + fw(it); x++) pack.grid[y][x] = v; }
-function placeAt(it, i, j) {
-  mark(it, 0); it.cell = [i, j]; mark(it, it.id); it.state = 'bed';
-  const p = cellCenter(it, i, j); it.mesh.position.copy(p); it.home = p.clone();
+function placeAt(it, i, j, fromPos) {
+  mark(it, 0); it.cell = [i, j]; mark(it, it.id); it.state = 'bed'; it.mesh.visible = true;
+  if (fromPos) it.mesh.position.copy(fromPos);
 }
-function unplace(it) { mark(it, 0); it.cell = null; it.state = 'tray'; if (it.strap) { it.strap = false; game.boosters.strap++; } if (it.foam) { it.foam = false; game.boosters.foam++; } refreshDecor(); setMode(game.mode); }
-function layoutTray(instant) {
-  let x = pack.shelfX0, row = 0;
-  for (const it of pack.items) {
-    if (it.cell) continue;
-    if (it.rot) { it.rot = false; applyRot(it); }
-    const w = fw(it) * S;
-    if (x + w > pack.shelfX1 + 0.01) { row++; x = pack.shelfX0; }
-    const target = new THREE.Vector3(x + w / 2, pack.shelfY[Math.min(row, 2)] + it.size.y / 2 + 0.005, 0);
-    it.home = target; if (instant) it.mesh.position.copy(target); else tweenTo(it.mesh, target, 0.25);
-    x += w + 0.12;
+function unplace(it) {
+  mark(it, 0); it.cell = null; it.state = 'tray'; it.mesh.visible = false;
+  if (it.strap) { it.strap = false; game.boosters.strap++; } if (it.foam) { it.foam = false; game.boosters.foam++; }
+  refreshDecor(); setMode(game.mode);
+}
+// after removing something, items above drop down
+function gravityPass() {
+  let moved = true;
+  while (moved) {
+    moved = false;
+    for (const it of pack.items.filter((x) => x.cell).sort((a, b) => a.cell[1] - b.cell[1])) {
+      const [i, j] = it.cell; mark(it, 0); const y = settleRow(it, i, j); mark(it, it.id);
+      if (y !== j) { const from = it.mesh.position.clone(); placeAt(it, i, y, from); moved = true; }
+    }
   }
+  relayout(true);
 }
 const tweens = [];
 function tweenTo(obj, to, dur) { tweens.push({ obj, from: obj.position.clone(), to: to.clone(), t: 0, dur }); }
@@ -548,70 +645,82 @@ function pointerWorld(e) {
 function pickItem(e) {
   ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   ray.setFromCamera(ndc, camera);
-  const hits = ray.intersectObjects(pack.items.map((i) => i.mesh), true);
+  const placed = pack.items.filter((i) => i.cell);
+  const hits = ray.intersectObjects(placed.map((i) => i.mesh), true);
   for (const h of hits) { let o = h.object; while (o && !o.userData.item) o = o.parent; if (o) return o.userData.item; }
-  // generous fallback: nearest item centre within its footprint
   const p = pointerWorld(e);
-  return pack.items.find((it) => Math.abs(p.x - it.mesh.position.x) < fw(it) * S / 2 + 0.05 && Math.abs(p.y - it.mesh.position.y) < fh(it) * S / 2 + 0.05) || null;
+  return placed.find((it) => Math.abs(p.x - it.mesh.position.x) < fw(it) * S / 2 + 0.05 && Math.abs(p.y - it.mesh.position.y) < ih(it) / 2 + 0.05) || null;
 }
 renderer.domElement.addEventListener('pointerdown', (e) => {
   if (game.stage !== 'pack') return;
   audio();
   const it = pickItem(e); if (!it) return;
   if (game.mode) {
-    if (!it.cell) { sfx.bad(); return; }
     const k = game.mode;
     if (it[k]) { it[k] = false; game.boosters[k]++; } else if (game.boosters[k] > 0) { it[k] = true; game.boosters[k]--; sfx.strap(); squash(it); } else sfx.bad();
     refreshDecor(); setMode(game.boosters[k] > 0 ? k : null); return;
   }
   const p = pointerWorld(e);
-  drag = { it, off: it.mesh.position.clone().sub(p), start: p.clone(), moved: false, wasCell: it.cell, wasRot: it.rot };
-  renderer.domElement.setPointerCapture(e.pointerId);
+  drag = { it, off: it.mesh.position.clone().sub(p), start: p.clone(), moved: false, wasCell: it.cell };
   sfx.pick();
 });
-renderer.domElement.addEventListener('pointermove', (e) => {
+function dragMove(e) {
   if (!drag || game.stage !== 'pack') return;
   const p = pointerWorld(e);
-  if (!drag.moved && p.distanceTo(drag.start) > 0.12) {
-    drag.moved = true;
-    if (drag.it.cell) { mark(drag.it, 0); }
-  }
+  if (!drag.moved && p.distanceTo(drag.start) > 0.12) { drag.moved = true; if (drag.it.cell) mark(drag.it, 0); }
   if (!drag.moved) return;
   const it = drag.it;
   it.mesh.position.set(p.x + drag.off.x, p.y + drag.off.y, 0.35);
   const d = pack.truck.def;
-  const i = Math.round((it.mesh.position.x - fw(it) * S / 2 - d.bedX0) / S), j = Math.round((it.mesh.position.y - fh(it) * S / 2 - d.floor) / S);
-  const inBed = it.mesh.position.x > d.bedX0 - 0.6 && it.mesh.position.x < d.bedX0 + d.cols * S + 0.6 && it.mesh.position.y > d.floor - 0.6;
+  const i = Math.round((it.mesh.position.x - fw(it) * S / 2 - d.bedX0) / S);
+  let j = Math.round((it.mesh.position.y - ih(it) / 2 - d.floor) / S);
+  const inBed = it.mesh.position.x > d.bedX0 - 0.7 && it.mesh.position.x < d.bedX0 + d.cols * S + 0.7 && it.mesh.position.y > d.floor - 0.8;
   drag.target = null;
   if (inBed) {
-    const ok = canPlaceIgnoring(it, i, j);
-    const c = cellCenter(it, Math.max(0, Math.min(pack.cols - fw(it), i)), Math.max(0, Math.min(pack.rows - fh(it), j)));
-    pack.ghost.visible = true; pack.ghost.position.set(c.x, c.y, 0.63); pack.ghost.scale.set(fw(it) * S, fh(it) * S, 1);
+    const ci = Math.max(0, Math.min(pack.cols - fw(it), i));
+    j = Math.max(0, Math.min(pack.rows - fh(it), j));
+    let ok = canPlace(it, ci, j);
+    if (!ok) { for (let y = j + 1; y + fh(it) <= pack.rows && !ok; y++) if (canPlace(it, ci, y)) { j = y; ok = true; } }
+    if (ok) j = settleRow(it, ci, j);
+    const c = cellCenter(it, ci, j);
+    pack.ghost.visible = true; pack.ghost.position.set(c.x, d.floor + j * S + fh(it) * S / 2, 0.65); pack.ghost.scale.set(fw(it) * S, fh(it) * S, 1);
     pack.ghost.material.color.set(ok ? 0x06d6a0 : 0xef476f);
-    if (ok) drag.target = [i, j];
+    if (ok) drag.target = [ci, j];
   } else pack.ghost.visible = false;
-});
-function canPlaceIgnoring(it, i, j) { return canPlace(it, i, j); }
-renderer.domElement.addEventListener('pointerup', () => {
+}
+window.addEventListener('pointermove', dragMove);
+window.addEventListener('pointerup', () => {
   if (!drag || game.stage !== 'pack') return;
   const it = drag.it; pack.ghost.visible = false;
   if (!drag.moved) {
-    // tap: rotate when in the bed
-    if (it.cell && it.def.w !== it.def.h) {
+    if (it.cell && it.def.w !== it.def.h) { // tap: rotate in place
       const [i, j] = it.cell; mark(it, 0); it.rot = !it.rot;
-      if (canPlace(it, i, j)) { applyRot(it); placeAt(it, i, j); sfx.rotate(); squash(it); }
+      const y = canPlace(it, i, j) ? settleRow(it, i, j) : -1;
+      if (y >= 0) { applyRot(it); placeAt(it, i, y, it.mesh.position.clone()); gravityPass(); sfx.rotate(); squash(it); }
       else { it.rot = !it.rot; mark(it, it.id); sfx.bad(); it.shake = 0.3; }
     }
   } else if (drag.target) {
-    it.cell = null; placeAt(it, drag.target[0], drag.target[1]); sfx.drop(); squash(it);
-    layoutTray(false);
+    const from = it.mesh.position.clone(); from.z = 0;
+    it.cell = null; placeAt(it, drag.target[0], drag.target[1], from); gravityPass(); sfx.drop();
   } else {
-    if (drag.wasCell) { it.cell = drag.wasCell; mark(it, 0); unplace(it); }
-    sfx.bad(); layoutTray(false);
-    if (!it.cell) tweenTo(it.mesh, it.home, 0.25);
+    if (drag.wasCell) { it.cell = drag.wasCell; unplace(it); gravityPass(); } else { it.mesh.visible = false; }
+    sfx.bad();
   }
-  drag = null; updatePackHud();
+  drag = null; renderTray(); updatePackHud();
 });
+
+// test helpers
+game.debugPlace = (type, i, j, rot) => {
+  const it = pack.items.find((x) => x.type === type && !x.cell); if (!it) return false;
+  it.rot = !!rot; applyRot(it); if (!canPlace(it, i, j)) { it.rot = false; applyRot(it); return false; }
+  placeAt(it, i, settleRow(it, i, j)); gravityPass(); renderTray(); updatePackHud(); return true;
+};
+game.screenCell = (i, j, w, h) => {
+  const d = pack.truck.def, v = new THREE.Vector3(d.bedX0 + (i + w / 2) * S, d.floor + (j + h / 2) * S, 0.35).project(camera);
+  return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight];
+};
+game.rideInfo = () => ride && ride.st && { x: +ride.st.x.toFixed(1), L: ride.L, v: +ride.st.v.toFixed(2), t: +ride.t.toFixed(1), done: ride.done };
+game.foot = () => Object.fromEntries(Object.entries(ITEMS).map(([k, d]) => [k, [d.w, d.h, +d.size.x.toFixed(2), +d.size.y.toFixed(2)]]));
 
 // ================================================================== RIDE
 function startRide() {
@@ -677,8 +786,12 @@ function startRide() {
     const it = createItem(L0.type); it.rot = L0.rot; applyRot(it); it.cell = L0.cell; it.strap = L0.strap; it.foam = L0.foam;
     it.foamMesh.visible = it.foam; it.strapMesh.visible = it.strap;
     ride.group.add(it.mesh);
-    const lx = d.bedX0 + (it.cell[0] + fw(it) / 2) * S, ly = d.floor + it.cell[1] * S + (it.rot ? it.size.x : it.size.y) / 2 + 0.01;
-    const sx = (it.rot ? it.size.y : it.size.x) / 2, sy = (it.rot ? it.size.x : it.size.y) / 2;
+    return it;
+  });
+  stackBases(ride.items);
+  ride.items = ride.items.map((it) => {
+    const lx = d.bedX0 + (it.cell[0] + fw(it) / 2) * S, ly = d.floor + it.base + ih(it) / 2 + 0.01;
+    const sx = Math.min((it.rot ? it.size.y : it.size.x), fw(it) * S) / 2 - 0.01, sy = ih(it) / 2;
     const body = new CANNON.Body({ mass: it.def.mass, material: it.def.bouncy ? mBouncy : mItem, linearDamping: 0.02, angularDamping: 0.08 });
     body.addShape(new CANNON.Box(new CANNON.Vec3(Math.max(0.08, sx), Math.max(0.08, sy), 0.3)));
     body.position.set(st.x + lx, st.y + ly, 0);
@@ -698,7 +811,7 @@ function startRide() {
   ui.appendChild(top);
   top.querySelector('#bSkip').onclick = (e) => { ride.speedMul = ride.speedMul === 1 ? 3 : 1; e.target.classList.toggle('on', ride.speedMul > 1); };
   updateRideHud();
-  camera.position.set(st.x + 1, st.y + 4, 13);
+  camera.position.set(st.x - 3.4, st.y + 3.8, 10);
   engineStart(); sfx.horn();
 }
 function setTruckPose() {
@@ -817,10 +930,12 @@ function rideUpdate(dt) {
     if (p.life <= 0) { ride.group.remove(p.m); ride.dust.splice(i, 1); }
   }
   // camera
-  const look = new THREE.Vector3(st.x + 1.2, st.y + 1.6, 0);
-  const want = new THREE.Vector3(st.x + 1.2, st.y + 3.6 + (st.air ? 0.8 : 0), st.air ? 13.5 : 12);
-  camera.position.lerp(want, Math.min(1, dt * 3));
-  camera.lookAt(look.x, look.y + (camera.position.y - want.y) * 0.3, 0);
+  ride.ahead = (ride.ahead || 0) + (Math.min(3, st.v * 0.3) - (ride.ahead || 0)) * Math.min(1, dt * 1.2);
+  const look = new THREE.Vector3(st.x + 0.6 + ride.ahead, st.y + 1.4, 0);
+  const want = new THREE.Vector3(st.x - 3.4 + ride.ahead, st.y + 3.8 + (st.air ? 0.8 : 0), st.air ? 11.5 : 10);
+  camera.position.lerp(want, Math.min(1, dt * 2.2));
+  ride.look = (ride.look || look.clone()).lerp(look, Math.min(1, dt * 3.5));
+  camera.lookAt(ride.look);
   if (ride.shake > 0) { ride.shake = Math.max(0, ride.shake - dt); camera.position.x += (Math.random() - 0.5) * ride.shake; camera.position.y += (Math.random() - 0.5) * ride.shake; }
   sunFollow(st.x, st.y);
   engineSet(st.v);
@@ -906,6 +1021,8 @@ window.addEventListener('unhandledrejection', (e) => showError(String(e.reason &
 (async () => {
   try { await document.fonts.load('900 20px Nunito', 'Аa'); } catch (e) { /* ignore */ }
   await loadModels();
+  computeFootprints();
+  makeThumbs();
   document.getElementById('loading').remove();
   buildShowroom();
   // the empty truck parked in the yard behind the order card
