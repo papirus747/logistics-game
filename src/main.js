@@ -144,7 +144,7 @@ async function loadModels() {
   const names = new Set(['truck', 'delivery', ...Object.values(ITEMS).map((i) => i.model).filter(Boolean),
     'tree_pineRoundA', 'tree_oak', 'tree_default', 'tree_pineTallA', 'rock_largeA', 'rock_smallA', 'plant_bushLarge', 'plant_bush', 'flower_redA', 'grass_large']);
   await Promise.all([...names].map(async (n) => {
-    const g = await loader.loadAsync(`models/${n}.glb`);
+    let g; try { g = await loader.loadAsync(`models/${n}.glb`); } catch (e) { g = await loader.loadAsync(`models/${n}.json`); }
     g.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     models[n] = g.scene;
   }));
